@@ -533,6 +533,18 @@ Consequences worth planning for:
   for a rebuild of identical source.
 - **Store updates go through review; direct downloads do not.** If you ship both channels,
   expect the store build to lag, and do not let that become two divergent versions.
+- **A lagging store turns one submission into N stacked ones, and the per-release checklists
+  stack rather than replace.** Measured 2026-09-10: the store sat on 1.0.1 while direct download
+  reached 1.1.4, so the next submission had to carry a new network feature, a relay added to that
+  feature's connection path, and a full UI redesign at once - three sets of store answers
+  (entitlements, purpose strings, age rating, privacy reasoning, screenshots) that had each been
+  written as "the next submission" and none of which had ever been exercised. Write each release's
+  store-answer delta down as it happens, and when you finally submit, work every one of them
+  rather than only the newest.
+- **The other channel silently takes version numbers.** A direct-download tag published from a
+  build without your latest work makes that number unusable for the store, and `package.json` will
+  not tell you - it lags whatever was tagged. Check the release host (`gh release list`), not the
+  repo, before choosing the number.
 - Never change the bundle identifier post-launch (section 7). Never change the reserved product
   name to something with a price word in it.
 - **Skip the self-updater unless you have decided to run one.** In Tauri, `bundle.targets: "all"`
@@ -540,3 +552,58 @@ Consequences worth planning for:
   List targets explicitly (`["app", "dmg"]`).
 - Re-run the full verification block (section 4) on every release. The one time it is skipped is
   the release where the `.dmg` is unnotarized.
+
+### 9.1 App Review Notes is 4,000 characters, and nothing tells you when you exceed it
+
+The reviewer-notes text usually lives in a repo doc and gets pasted into App Store Connect at
+submission time. Nothing in that workflow measures it. Measured 2026-09-10: a notes block sat at
+**4,352 characters against the 4,000 limit** for a week - added to, correctly and carefully, when
+a relay changed what the app does, without anyone re-measuring - and would have failed at the
+paste, at the end of the submission, which is the worst moment to be rewriting prose.
+
+`python3 -c "print(len(open('notes.txt').read()))"` is the entire check. Put the current count in
+the doc beside the text, and treat "an addition needs a subtraction" as a rule rather than a note.
+
+### 9.2 The store listing is the copy that drifts, because it is the only one not in the code
+
+When a claim about behaviour appears in the app's own UI, the privacy policy and the store
+listing, a behaviour change reliably updates the first two and misses the third. The app's text is
+in a source file a test can pin; the policy is on a site that gets deployed; the listing copy is a
+doc that is only read at submission time.
+
+Measured 2026-09-10: adding a TURN relay made "the connection is direct between your computers"
+and "nothing is uploaded to us" false. The consent dialogs and the privacy policy were both
+corrected in the same commit as the relay. The store description, a feature bullet and two points
+of the reviewer notes still carried the old claim a week later, and would have gone to review
+contradicting both the binary and the policy Apple fetches while reviewing it.
+
+Diff the three against each other as a submission step. Do not trust that a commit message saying
+"all four places" found the one that is not code.
+
+### 9.3 An update submission is scriptable end to end, short of the Submit button
+
+Measured 2026-09-25 on a Mac App Store update (Tauri app, Command Line Tools only, no Xcode):
+
+- **Upload without Xcode.** Transporter.app ships its CLI inside the bundle, and it takes an
+  App Store Connect API key: `/Applications/Transporter.app/Contents/itms/bin/iTMSTransporter -m
+  upload -assetFile <pkg> -apiKey <key id> -apiIssuer <issuer id>`, with the `.p8` in
+  `~/.appstoreconnect/private_keys/`. "No altool, so use the GUI" is not true.
+- **Attach the build when creating the version.** `POST /v1/appStoreVersions` accepts the `build`
+  relationship and `releaseType` in one call, which sidesteps the portal's "picking a build does
+  nothing until Save" trap.
+- **A new version inherits copies of the previous screenshots**, not references. Replacing them
+  is: delete the copies, `POST /v1/appScreenshots` per file for a reservation, `PUT` each
+  `uploadOperation` slice, `PATCH uploaded: true` with the file's MD5, then order the set with
+  `PATCH /v1/appScreenshotSets/<id>/relationships/appScreenshots`. The previous version's set is
+  unaffected.
+- **Check what the live version was actually submitted with, not what the doc says it was.** The
+  API returns the previous version's review notes; here they were an older, shorter draft than the
+  doc's "current" text and described a toolbar that no longer existed. The doc was the intent, the
+  API was the fact.
+- **Review attachments do not carry forward and cannot be downloaded.** A demo video attached to
+  one version is absent from the next, and the API exposes no download URL. Keep the original
+  file, or word the notes so they do not imply it is attached to this version.
+- **Recapturing window screenshots at an exact size**: size the window with System Events
+  (`set size of window 1 to {1440, 900}`), get its `CGWindowID` from `CGWindowListCopyWindowInfo`
+  (a 10-line Swift helper), and `screencapture -o -x -l <id>` gives a 2x PNG with title bar and
+  no shadow.
