@@ -3,6 +3,5 @@
 .planning/.sessions/
 # Transcription of the ASD-STE100 standard (ASD copyright, no publication without written
 # authority). Stays local; asd-ste100/SKILL.md says how to rebuild it.
-asd-ste100/references/
 # Raw notes behind the reports; local working material
 research_notes/
