@@ -11,16 +11,8 @@ of Europe. STE has two parts: 53 writing rules in 9 sections, and a dictionary t
 each approved word one meaning and one part of speech. The purpose is a text that a
 non-native reader, a translator, or a machine reads in only one way.
 
-The full material is in three files in `references/`. Do not load the dictionary files
-whole (they are large). Look words up with a search (see §2).
-
-The public repository of this skill does not contain `references/`. The files are a
-transcription of the standard, and ASD does not permit publication of the standard without
-its written authority. ASD supplies the standard free of charge at
-https://www.asd-ste100.org. Get your copy and make the three files from it. The table
-below gives the content of each file, and §2 gives the row format that the searches use.
-If the files are not there, the rules in this file continue to apply, but the dictionary
-searches of §2 are not possible: tell the user that the word check is not complete.
+The full material is in `references/`. Do not load the dictionary files whole (they are
+large). Look words up with a search (see §2).
 
 | File | Content |
 |---|---|
