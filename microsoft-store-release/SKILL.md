@@ -416,6 +416,17 @@ the one thing that answers "was what failed certification what we tested".
 
 - **Every update goes through certification.** Direct download does not. Expect the Store build
   to lag the direct one, and do not let that become two divergent versions.
+- **A manifest capability declared for a release that never shipped has never been through
+  WACK.** This is the sharp edge of letting the Store lag. `internetClient` and
+  `privateNetworkClientServer` were added to a manifest for a version that then went out through
+  direct download instead; five releases later they were still in the manifest, still unvalidated,
+  and the runbook's "expected WACK result" for them was a prediction written a week earlier rather
+  than an observation. WACK results are only evidence for the capability set that was declared
+  when it ran - re-run it whenever `<Capabilities>` changes, not only when code changes.
+- **The screenshots are the asset that silently goes stale.** "Skip the screenshots if the UI has
+  not changed" is a real time-saver and it is also exactly the clause that ships pictures of an
+  interface that no longer exists, because a UI redesign lands in the engine or a dependency and
+  the release checklist never asks. Tie the recapture to a UI diff, not to memory.
 - **Every submission needs a higher version than the last, and `Identity/Version` is four-part
   with the fourth part reserved by the Store.** So a rejected 1.0.1 goes to 1.0.2, never to
   1.0.1.1 - the revision must stay 0. Single-source the version from one file the packaging
